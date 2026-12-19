@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meridian Exception Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <aside class="rail">
+    <div class="brand">
+      <span class="mark">MM</span>
+      <div>
+        <strong>Meridian Mutual</strong>
+        <small>Night recon desk</small>
+      </div>
+    </div>
+    <nav>
+      <button data-view="exceptions" class="active">Exceptions</button>
+      <button data-view="ingest">Ingest</button>
+      <button data-view="evals">Evals</button>
+      <button data-view="audit">Audit</button>
+    </nav>
+    <p class="sim">Simulated engagement. Synthetic claims only. The desk cannot pay.</p>
+  </aside>
+  <main>
+    <header class="top">
+      <div>
+        <h1 id="title">Exceptions</h1>
+        <p id="subtitle">Claims where PolicyAdmin, ClaimsCore, and BankLedger do not agree.</p>
+      </div>
+      <div class="metrics" id="metrics"></div>
+    </header>
+    <section id="view"></section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

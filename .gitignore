@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+data/*.db
+data/*.db-journal
+.env
+.env.*
+!.env.example
+dist/
+node_modules/
+.DS_Store
