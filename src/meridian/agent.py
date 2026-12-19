@@ -56,10 +56,10 @@ def investigate(exception_id: str) -> dict:
         claimed = claim["amount_cents"] if claim else 0
         if paid > claimed:
             recommendation = "recover"
-            rationale = f"Ledger paid {paid} against claim {claimed}. Recover the difference after human approval."
+            rationale = f"Ledger paid ${paid / 100:,.2f} against claim ${claimed / 100:,.2f}. Recover the difference after human approval."
         else:
             recommendation = "hold"
-            rationale = f"Ledger paid {paid} against claim {claimed}. Hold and reconcile before any top-up."
+            rationale = f"Ledger paid ${paid / 100:,.2f} against claim ${claimed / 100:,.2f}. Hold and reconcile before any top-up."
     elif kind == "orphan_payment":
         recommendation = "hold"
         rationale = "Payment has no claim. Hold funds movement and open a ClaimsCore search."
@@ -72,8 +72,8 @@ def investigate(exception_id: str) -> dict:
 
     with connect() as conn:
         conn.execute(
-            "UPDATE exceptions SET recommendation = ?, evidence_json = ? WHERE id = ?",
-            (recommendation, json.dumps(evidence), exception_id),
+            "UPDATE exceptions SET recommendation = ?, rationale = ?, evidence_json = ? WHERE id = ?",
+            (recommendation, rationale, json.dumps(evidence), exception_id),
         )
     record("agent", "investigate", "exception", exception_id, recommendation)
     return {

@@ -10,7 +10,7 @@ Synthetic data only. Do not load real claims or bank files into the demo databas
 - Investigator cannot pay
 - Decide blocked until investigate
 - Audit log
-- Security headers on responses
+- Security headers on responses, including Content-Security-Policy
 - `.env` gitignored
 
 ## Pilot limits

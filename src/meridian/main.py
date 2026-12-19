@@ -4,11 +4,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from .agent import decide, investigate
+from .agent import decide, get_claim, get_payments, get_policy, investigate
 from .audit import recent
 from .db import connect, init_db
 from .evals import run_evals
@@ -36,7 +36,25 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'"
+    )
     return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_error(_request: Request, exc: Exception) -> JSONResponse:
+    if isinstance(exc, HTTPException):
+        raise exc
+    return JSONResponse({"detail": "request failed"}, status_code=500)
 
 
 class PaymentIn(BaseModel):
@@ -105,7 +123,41 @@ def get_exception(exception_id: str) -> dict:
 
     item["evidence"] = json.loads(item.pop("evidence_json") or "[]")
     item["decisions"] = decisions
+    claim = get_claim(item["claim_id"])
+    item["claim"] = claim
+    item["policy"] = get_policy(claim["policy_id"]) if claim else None
+    item["payments"] = get_payments(item["claim_id"])
     return item
+
+
+@app.get("/api/books")
+def books() -> list[dict]:
+    with connect() as conn:
+        claims = [dict(r) for r in conn.execute("SELECT * FROM claims ORDER BY claim_id")]
+        policies = {r["policy_id"]: dict(r) for r in conn.execute("SELECT * FROM policies")}
+        payments = [dict(r) for r in conn.execute("SELECT * FROM payments")]
+    pay_by_claim: dict[str, list[dict]] = {}
+    for payment in payments:
+        pay_by_claim.setdefault(payment["claim_id"], []).append(payment)
+    rows = []
+    for claim in claims:
+        related = pay_by_claim.get(claim["claim_id"], [])
+        paid = sum(p["amount_cents"] for p in related)
+        policy = policies.get(claim["policy_id"])
+        rows.append(
+            {
+                "claim_id": claim["claim_id"],
+                "policy_id": claim["policy_id"],
+                "member_name": policy["member_name"] if policy else None,
+                "policy_status": policy["status"] if policy else "missing",
+                "claim_cents": claim["amount_cents"],
+                "paid_cents": paid,
+                "payment_count": len(related),
+                "service_date": claim["service_date"],
+                "agrees": bool(policy and policy["status"] == "active" and related and paid == claim["amount_cents"]),
+            }
+        )
+    return rows
 
 
 @app.post("/api/exceptions/{exception_id}/investigate")

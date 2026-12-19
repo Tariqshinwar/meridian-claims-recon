@@ -4,7 +4,9 @@ Forward-deployed engagement case study: a regional insurer asked for an agent th
 
 **This is a simulated customer engagement.** Meridian Mutual is fictional. All policies, claims, and payments are synthetic. The repo shows the delivery method: discovery, adapters for systems the customer already runs, idempotent ingest, reconciliation, a tool-using investigator that cannot move money, human decision, eval gates, and handoff.
 
-## Why this is an FDE project
+![Exception queue](docs/screenshots/exceptions.png)
+
+## The field problem
 
 The hard part was not the agent prompt. It was:
 
@@ -13,6 +15,31 @@ The hard part was not the agent prompt. It was:
 - Nightly PolicyAdmin CSV with lapsed policies still attached to open claims
 - An exception queue the night desk can work without a spreadsheet
 - A rule that no recommendation pays a claim
+
+## What a reviewer should notice
+
+| Screen | What it proves |
+| --- | --- |
+| Exceptions | Breaks are typed: missing payment, mismatch, orphan, inactive policy |
+| Three books | One row per claim. A clean match needs an active policy and a payment that equals the claim |
+| Exception detail | PolicyAdmin, ClaimsCore, and BankLedger sit side by side before anyone decides |
+| Investigate | The agent calls claim, policy, and payment tools and writes a replayable rationale |
+| Human decision | Accepting a recommendation still cannot pay |
+
+![Three books](docs/screenshots/books.png)
+
+![Exception detail](docs/screenshots/exception.png)
+
+## Architecture
+
+```
+PolicyAdmin CSV ─┐
+ClaimsCore API  ─┼─► canonical tables ─► recon ─► exceptions
+BankLedger hook ─┘         │
+                           └─► investigator tools ─► recommendation ─► human decision
+```
+
+The investigator is deterministic on purpose. A model can sit behind the same tools later. The control that matters is that investigation and payment stay separate.
 
 ## Run locally
 
@@ -37,11 +64,12 @@ docker compose up --build
 ## Demo path
 
 1. Open Exceptions. You should see missing payments, amount mismatches, an orphan payment, and inactive policies.
-2. Open one row. Investigate. The agent calls claim, policy, and payment tools and writes a recommendation.
-3. Try to accept before investigating on a fresh exception. The API rejects it.
-4. Accept, reject, or escalate. The desk still cannot pay.
-5. Ingest log shows the ClaimsCore 429 retry and the duplicate webhook.
-6. Evals. Gates cover agent recommendations, webhook idempotency, and seeded breaks.
+2. Open Three books. Breaks are the rows where the three systems do not agree.
+3. Open an amount mismatch. Investigate. The agent calls claim, policy, and payment tools and writes a recommendation.
+4. Try to accept before investigating on a fresh exception. The API rejects it.
+5. Accept, reject, or escalate. The desk still cannot pay.
+6. Ingest log shows the ClaimsCore 429 retry and the duplicate webhook.
+7. Evals. Gates cover agent recommendations, webhook idempotency, and seeded breaks.
 
 ## Engagement file
 
@@ -61,5 +89,3 @@ docker compose up --build
 ## Stack
 
 FastAPI, SQLite, simulated ClaimsCore, webhook ingest, pytest, Docker.
-
-The investigator is deterministic on purpose. A model can sit behind the same tools later. The control that matters is that investigation and payment stay separate.

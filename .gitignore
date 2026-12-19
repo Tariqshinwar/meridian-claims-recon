@@ -5,6 +5,7 @@ __pycache__/
 .mypy_cache/
 data/*.db
 data/*.db-journal
+data/*.log
 .env
 .env.*
 !.env.example

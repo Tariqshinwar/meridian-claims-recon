@@ -108,3 +108,6 @@ def connect():
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(exceptions)")}
+        if "rationale" not in cols:
+            conn.execute("ALTER TABLE exceptions ADD COLUMN rationale TEXT")

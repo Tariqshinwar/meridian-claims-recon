@@ -31,3 +31,21 @@ def test_eval_gates() -> None:
     body = res.json()
     assert body["passed"] is True
     assert body["webhook_idempotent"] is True
+
+
+def test_books_and_exception_context() -> None:
+    books = client.get("/api/books")
+    assert books.status_code == 200
+    assert len(books.json()) >= 30
+    exceptions = client.get("/api/exceptions").json()
+    detail = client.get(f"/api/exceptions/{exceptions[0]['id']}")
+    assert detail.status_code == 200
+    body = detail.json()
+    assert "payments" in body
+    assert "claim" in body
+
+
+def test_security_headers() -> None:
+    res = client.get("/api/health")
+    assert res.headers["x-frame-options"] == "DENY"
+    assert "default-src 'self'" in res.headers["content-security-policy"]

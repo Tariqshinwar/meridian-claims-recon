@@ -13,6 +13,10 @@ def _open_exception(conn, claim_id: str, kind: str, severity: str, detail: str) 
         (claim_id, kind),
     ).fetchone()
     if existing:
+        conn.execute(
+            "UPDATE exceptions SET detail = ?, severity = ? WHERE id = ?",
+            (detail, severity, existing["id"]),
+        )
         return
     conn.execute(
         """
@@ -75,7 +79,7 @@ def run_recon() -> dict:
                     claim["claim_id"],
                     "amount_mismatch",
                     "high",
-                    f"Claim {claim['amount_cents']} vs paid {paid}",
+                    f"Claim ${claim['amount_cents'] / 100:,.2f} vs paid ${paid / 100:,.2f}",
                 )
                 continue
             if policy["status"] == "active":
