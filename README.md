@@ -1,5 +1,7 @@
 # Meridian claims recon and exception desk
 
+[![test](https://github.com/Tariqshinwar/meridian-claims-recon/actions/workflows/test.yml/badge.svg)](https://github.com/Tariqshinwar/meridian-claims-recon/actions/workflows/test.yml)
+
 Forward-deployed engagement case study: a regional insurer asked for an agent that would "close claims exceptions." The books did not agree. PolicyAdmin, ClaimsCore, and BankLedger each had a different amount, and payment webhooks arrived twice. Auto-pay would have been a control failure.
 
 **This is a simulated customer engagement.** Meridian Mutual is fictional. All policies, claims, and payments are synthetic. The repo shows the delivery method: discovery, adapters for systems the customer already runs, idempotent ingest, reconciliation, a tool-using investigator that cannot move money, human decision, eval gates, and handoff.
